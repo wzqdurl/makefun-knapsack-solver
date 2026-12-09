@@ -176,15 +176,23 @@ def main(argv):
             sys.stdout.buffer.write(out)
         return 0
 
-    names = [name for name in os.listdir("/input")
+    # The harness mounts the case at /input and takes outputs from /output;
+    # it also names both mounts in the environment (MAKEFUN_INPUT_DIR and
+    # MAKEFUN_OUTPUT_DIR), which is how they arrive on drivers that run the
+    # program on the host instead of in a container. Read the variables
+    # first so the entry works under either driver, falling back to the
+    # literal paths the rules name.
+    input_dir = os.environ.get("MAKEFUN_INPUT_DIR", "/input")
+    output_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
+    names = [name for name in os.listdir(input_dir)
              if name.endswith(".in")]
     names.sort()
-    in_path = os.path.join("/input", names[0])
+    in_path = os.path.join(input_dir, names[0])
     case_id = names[0][:-3]
     with open(in_path, "rb") as f:
         out = solve(f.read())
-    os.makedirs("/output", exist_ok=True)
-    with open(os.path.join("/output", case_id + ".out"), "wb") as f:
+    os.makedirs(output_dir, exist_ok=True)
+    with open(os.path.join(output_dir, case_id + ".out"), "wb") as f:
         f.write(out)
     return 0
 
